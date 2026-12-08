@@ -1,0 +1,7 @@
+{
+  "name": "Occupancy to I/O module",
+  "description": "Reads how many people (or objects) AXIS Object Analytics sees in an area and sets two outputs of an Axis I/O module in your network, such as the P8221: nobody 1 0, one 0 1, more than one 1 1. For a gate or an airlock that lets one person through at a time. It reads the outputs back every few seconds and sends the state again when the module restarted or was away. A small widget in the video shows the state, the count, the two outputs and whether the module answers.",
+  "script": "examples/std-aoa/occupancy-to-io-module.js",
+  "packages": ["http", "overlay", "std/aoa", "std/draw"],
+  "network": "the I/O module you set, with its user name and password"
+}
