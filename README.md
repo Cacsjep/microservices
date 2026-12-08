@@ -34,7 +34,7 @@ ship with the app (`import { call } from "std/vapix"`; also `std/inputs`, `std/d
 `std/test`, `std/xml`, `std/time`, `std/recordings`, `std/csv`, `std/encoding`). A script runs until it ends or Stop is pressed; one
 started from the editor is also stopped about 15 s after the page is closed. Up to ten scripts can
 run in the background instead: they keep running without the editor, are started again after a
-failure, and can start with the camera. The editor ships examples for every package and library. A live view of
+failure, and start with the camera until you stop them. The editor ships examples for every package and library. A live view of
 the camera sits beside the code, to see what a script draws or changes.
 
 ## Build and install

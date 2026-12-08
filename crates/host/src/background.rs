@@ -204,27 +204,31 @@ impl Background {
         entries.last_mut().unwrap()
     }
 
-    /// Starts a file in the background (the thread picks it up within a second).
+    /// Starts a file in the background (the thread picks it up within a second). Background means
+    /// always: it also starts with the camera from now on, until it is stopped.
     pub fn run(&self, file: &str) -> Result<(), String> {
         let mut entries = self.entries.lock().unwrap();
-        let active = entries.iter().filter(|e| (e.wanted || e.running()) && e.file != file).count();
+        let active = entries.iter().filter(|e| (e.wanted || e.running() || e.autostart) && e.file != file).count();
         if active >= MAX {
             return Err(format!("{MAX} scripts run in the background already; stop one first"));
         }
         let entry = Self::entry(&mut entries, file);
         entry.wanted = true;
+        entry.autostart = true;
         entry.failures = 0;
         entry.retry = None;
         entry.say("");
+        self.save(&entries);
         Ok(())
     }
 
-    /// Stops a background script. It stays stopped until it is started again or the app restarts
-    /// with "start with the camera" on.
+    /// Stops a background script. It stays stopped, also after a restart of the camera, until it
+    /// is started again.
     pub fn stop(&self, file: &str) {
         let mut entries = self.entries.lock().unwrap();
         if let Some(entry) = entries.iter_mut().find(|e| e.file == file) {
             entry.wanted = false;
+            entry.autostart = false;
             entry.retry = None;
             entry.say("");
             if entry.running() {
@@ -234,6 +238,7 @@ impl Background {
                 }
             }
         }
+        self.save(&entries);
     }
 
     /// Switches "start with the camera" for a file. At most `MAX` files can have it on.

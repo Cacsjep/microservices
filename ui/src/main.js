@@ -44,7 +44,7 @@ const I = {
   trash: 'M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z',
   check: 'M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z',
   download: 'M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z',
-  power: 'M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13',
+
   playCircle: 'M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M10,16.5L16,12L10,7.5V16.5Z',
   folder: 'M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z',
 }
@@ -346,10 +346,10 @@ async function background(file, action) {
   if (action === 'start') setTimeout(loadBackground, 1200)
 }
 function bgText(x) {
-  if (x.state === 'running') return 'Running' + (x.autostart ? ', starts with the camera' : '')
+  if (x.state === 'running') return 'Running'
   if (x.state === 'starting') return 'Starting'
   if (x.state === 'waiting') return (x.note || 'It failed') + '. Next start in ' + (x.retryIn || 0) + ' s'
-  return (x.note || 'Stopped') + (x.autostart ? '. Starts with the camera' : '')
+  return x.note || 'Stopped'
 }
 // Shows the output of a background script in the output pane, live. `keep` leaves the lines that are there.
 function watch(file, keep) {
@@ -401,7 +401,6 @@ function renderFiles() {
       const active = x.state !== 'stopped'
       html += '<div class="row file bg' + (watching && watching.file === x.file ? ' on' : '') + '" role="button" tabindex="0" data-bg="' + esc(x.file) + '" data-tip="Shows its output">'
         + '<span class="grow"><span class="title mono">' + esc(x.file) + '</span><span class="sub' + (x.state === 'waiting' ? ' warn' : '') + '">' + esc(bgText(x)) + '</span></span><span class="acts">'
-        + '<button class="fbtn' + (x.autostart ? ' lit' : '') + '" data-bgauto="' + esc(x.file) + '" aria-pressed="' + x.autostart + '" aria-label="' + (x.autostart ? 'Starts with the camera. Press to switch that off.' : 'Start with the camera') + '">' + icon(I.power, 15) + '</button>'
         + '<button class="fbtn" data-bg' + (active ? 'stop' : 'start') + '="' + esc(x.file) + '" aria-label="' + (active ? 'Stop it' : 'Start it again') + '">' + icon(active ? I.stop : I.play, 15) + '</button></span></div>'
     }
     html += '</div><h2 class="cap">Files</h2><div class="group">'
@@ -421,7 +420,7 @@ function renderFiles() {
     if (naming && naming.path === f.path) { html += '<div class="row new" style="padding-left:' + indent + 'px">' + nameField(naming.typed === undefined ? f.path : naming.typed) + '</div>'; continue }
     html += '<div class="row file' + (f.path === current ? ' on' : '') + '" role="button" tabindex="0" data-file="' + esc(f.path) + '" style="padding-left:' + indent + 'px">'
       + '<span class="grow"><span class="title mono">' + esc(parts[parts.length - 1]) + '</span></span>' + (dirty.has(f.path) ? '<span class="dot" data-tip="Not saved yet"></span>' : '')
-      + '<span class="acts">' + (isScript(f.path) && !BG.scripts.some((x) => x.file === f.path && x.state !== 'stopped') ? '<button class="fbtn" data-bgstart="' + esc(f.path) + '" aria-label="Run in the background: it keeps running when this page is closed">' + icon(I.playCircle, 15) + '</button>' : '')
+      + '<span class="acts">' + (isScript(f.path) && !BG.scripts.some((x) => x.file === f.path && x.state !== 'stopped') ? '<button class="fbtn" data-bgstart="' + esc(f.path) + '" aria-label="Run in the background: it keeps running when this page is closed and starts with the camera, until you stop it">' + icon(I.playCircle, 15) + '</button>' : '')
       + '<button class="fbtn" data-download="' + esc(f.path) + '" aria-label="Download">' + icon(I.download, 15) + '</button><button class="fbtn" data-rename="' + esc(f.path) + '" aria-label="Rename or move">' + icon(I.pencil, 15) + '</button>'
       + '<button class="fbtn" data-delete="' + esc(f.path) + '" aria-label="Delete">' + icon(I.trash, 15) + '</button></span></div>'
   }
@@ -447,8 +446,6 @@ filesMain.addEventListener('click', (e) => {
     const b = t.closest('[data-' + key + ']')
     if (b) return background(b.dataset[key], action)
   }
-  const auto = t.closest('[data-bgauto]')
-  if (auto) return background(auto.dataset.bgauto, auto.getAttribute('aria-pressed') === 'true' ? 'autostart-off' : 'autostart-on')
   const bg = t.closest('[data-bg]')
   if (bg) return watch(bg.dataset.bg)
   const down = t.closest('[data-download]')
